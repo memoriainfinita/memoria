@@ -28,3 +28,26 @@ export async function dbSet(key, value) {
     tx.onerror    = () => reject(tx.error);
   });
 }
+
+// --- Preferencias ---
+// Todas las páginas de github.io del mismo usuario comparten localStorage: las claves llevan prefijo.
+// Las versiones anteriores no lo ponían; se copian una vez y no se borran, porque pueden ser de otra app.
+
+const PREFIX = 'memoria:';
+const LEGACY = ['sidebar-visible', 'sidebar-width', 'persist-tabs', 'persist-active-tab', 'keybindings', 'autosave',
+  'autosave-interval', 'theme-bg', 'theme-accent', 'font-preset', 'font-custom', 'font-size', 'show-extensions'];
+
+if (localStorage.getItem(PREFIX + 'migrated') === null) {
+  for (const key of LEGACY) {
+    const value = localStorage.getItem(key);
+    if (value !== null) localStorage.setItem(PREFIX + key, value);
+  }
+  localStorage.setItem(PREFIX + 'migrated', '1');
+}
+
+export const getPref = (key, fallback = null) => localStorage.getItem(PREFIX + key) ?? fallback;
+export const setPref = (key, value) => localStorage.setItem(PREFIX + key, String(value));
+
+export function getJson(key, fallback) {
+  try { return JSON.parse(getPref(key)) ?? fallback; } catch { return fallback; }
+}

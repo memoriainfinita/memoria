@@ -1,31 +1,40 @@
-export function searchFull(q, index) {
-  const lq = q.toLowerCase();
-  return index.filter(e =>
-    e.name.toLowerCase().includes(lq) || e.content.toLowerCase().includes(lq)
-  );
+import { t } from './i18n.js';
+import { dirname } from './paths.js';
+
+export function searchFull(query, index) {
+  const q = query.toLowerCase();
+  const inName = [], inContent = [];
+  for (const e of index) {
+    if (e.name.toLowerCase().includes(q)) inName.push(e);
+    else if (e.content.toLowerCase().includes(q)) inContent.push(e);
+  }
+  return [...inName, ...inContent];
 }
 
-export function renderResults(results, container, onResultClick) {
-  container.innerHTML = '';
+export function renderResults(results, container, { label, activePath, onOpen }) {
+  container.removeAttribute('role');
   if (!results.length) {
     const li = document.createElement('li');
-    li.style.cssText = 'padding:.3em .4em;font-size:.8em;color:var(--text-dim)';
-    li.textContent = 'Sin resultados';
-    const ul = document.createElement('ul');
-    ul.appendChild(li);
-    container.appendChild(ul);
+    li.className = 'no-results';
+    li.textContent = t('noResults');
+    container.replaceChildren(li);
     return;
   }
-  const ul = document.createElement('ul');
-  results.forEach(({ name }) => {
+  container.replaceChildren(...results.map(({ path, name }) => {
     const li = document.createElement('li');
-    const span = document.createElement('span');
-    span.className = 'file-item';
-    span.textContent = name;
-    span.dataset.filename = name + '.md';
-    span.onclick = () => onResultClick(name);
-    li.appendChild(span);
-    ul.appendChild(li);
-  });
-  container.appendChild(ul);
+    const btn = document.createElement('button');
+    btn.className = 'row file-item' + (path === activePath ? ' active' : '');
+    btn.dataset.path = path;
+    btn.title = path;
+    const nameEl = document.createElement('span');
+    nameEl.className = 'file-name';
+    nameEl.textContent = label(name);
+    const dirEl = document.createElement('span');
+    dirEl.className = 'file-dir';
+    dirEl.textContent = dirname(path);
+    btn.append(nameEl, dirEl);
+    btn.onclick = () => onOpen(path);
+    li.appendChild(btn);
+    return li;
+  }));
 }

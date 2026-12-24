@@ -3,102 +3,119 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Segunda barrera tras DOMPurify: nada escrito en una nota puede ejecutarse. Google Fonts solo se usa con la fuente personalizada -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: http: https:; media-src blob: data: http: https:; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Memoria</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="vendor/hljs-dark.css" id="hljs-dark">
+  <link rel="stylesheet" href="vendor/hljs-light.css" id="hljs-light" disabled>
+  <link rel="stylesheet" id="font-custom-link">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 </head>
 <body>
   <header>
-    <button id="sidebar-toggle" class="sidebar-toggle" title="Menú">&#9776;</button>
-    <span class="logo">Memoria</span>
-    <button id="save-btn" title="Guardar (Ctrl+S)" disabled>Guardar</button>
-    <button id="settings-btn" title="Ajustes">Ajustes</button>
+    <button id="sidebar-toggle" class="sidebar-toggle" data-i18n-title="menu" data-i18n-label="menu" aria-controls="sidebar">&#9776;</button>
+    <h1 class="logo">Memoria</h1>
+    <button id="save-btn" data-i18n="save" disabled></button>
+    <button id="settings-btn" data-i18n="settings" aria-expanded="false" aria-controls="settings-panel"></button>
   </header>
   <main>
-    <aside id="sidebar">
+    <aside id="sidebar" data-i18n-label="files">
       <div id="sidebar-actions">
-        <button id="open-folder" title="Abrir carpeta de notas">Abrir carpeta</button>
+        <button id="open-folder" data-i18n="openFolder"></button>
         <div id="reconnect-bar" hidden>
           <span id="reconnect-name"></span>
-          <button id="reconnect-btn">Reconectar</button>
+          <button id="reconnect-btn" data-i18n="reconnect"></button>
         </div>
-        <input id="search" type="text" placeholder="Buscar... (Ctrl+F)" title="Buscar por nombre y contenido (Ctrl+F)" autocomplete="off">
-        <button id="new-file-btn" title="Nuevo archivo en carpeta raíz">+ archivo</button>
+        <input id="search" type="search" data-i18n-placeholder="search" data-i18n-title="searchHint" data-i18n-label="searchHint" autocomplete="off" spellcheck="false">
+        <button id="new-file-btn" data-i18n="newFile" data-i18n-title="newFileHint" disabled></button>
       </div>
-      <ul id="tree"></ul>
+      <ul id="tree" data-i18n-label="files"></ul>
     </aside>
-    <div id="sidebar-resize"></div>
+    <div id="sidebar-resize" role="separator" aria-orientation="vertical" aria-valuemin="150" aria-valuemax="500" tabindex="0" data-i18n-label="resize"></div>
     <section id="content">
-      <div id="tab-bar"></div>
-      <div id="editor-area">
-        <button id="toggle-view" title="Alternar editor/vista previa">Editar</button>
-        <textarea id="note-content" placeholder="Escribe en Markdown..." hidden></textarea>
+      <div id="tab-bar" role="tablist" data-i18n-label="tabs"></div>
+      <div id="editor-area" data-mode="empty">
+        <div id="view-mode" role="group" data-i18n-label="viewMode">
+          <button data-mode="edit" data-i18n="edit"></button>
+          <button data-mode="split" data-i18n="split"></button>
+          <button data-mode="preview" data-i18n="preview"></button>
+        </div>
+        <p id="welcome"></p>
+        <textarea id="note-content" data-i18n-placeholder="write" data-i18n-label="editor"></textarea>
         <div id="preview"></div>
       </div>
       <div id="backlinks"></div>
     </section>
   </main>
 
-  <div id="settings-panel" hidden>
-    <strong>Ajustes</strong>
+  <div id="settings-panel" role="dialog" data-i18n-label="settings" hidden>
+    <strong data-i18n="settings"></strong>
     <div class="settings-section">
-      <span class="settings-label">Apariencia</span>
-      <label>Fondo <input type="color" id="setting-bg" value="#1e1e1e"></label>
-      <label>Acento <input type="color" id="setting-accent" value="#569cd6"></label>
-      <label>Tamaño texto
-        <div class="size-control">
-          <input type="range" id="setting-fontsize" min="12" max="22" step="1" value="16">
-          <span id="setting-fontsize-label">16px</span>
-        </div>
+      <label><span data-i18n="language"></span>
+        <select id="setting-lang">
+          <option value="es" lang="es">Español</option>
+          <option value="en" lang="en">English</option>
+        </select>
       </label>
-      <label>Fuente
+    </div>
+    <div class="settings-section">
+      <span class="settings-label" data-i18n="appearance"></span>
+      <label><span data-i18n="background"></span> <input type="color" id="setting-bg"></label>
+      <label><span data-i18n="accent"></span> <input type="color" id="setting-accent"></label>
+      <label><span data-i18n="textSize"></span>
+        <span class="size-control">
+          <input type="range" id="setting-fontsize" min="12" max="22" step="1">
+          <span id="setting-fontsize-label"></span>
+        </span>
+      </label>
+      <label><span data-i18n="font"></span>
         <select id="setting-font-preset">
           <option value="'Consolas', 'Menlo', monospace">Consolas (mono)</option>
-          <option value="system-ui, sans-serif">Sistema (sans)</option>
+          <option value="system-ui, sans-serif" data-i18n="fontSystem"></option>
           <option value="Georgia, serif">Georgia (serif)</option>
           <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
           <option value="'Inter', sans-serif">Inter</option>
-          <option value="custom">Personalizada...</option>
+          <option value="custom" data-i18n="fontCustom"></option>
         </select>
       </label>
-      <input id="setting-font-custom" type="text" placeholder="Nombre de fuente" hidden>
-      <label><input type="checkbox" id="show-extensions-toggle"> Mostrar extensiones</label>
+      <input id="setting-font-custom" type="text" data-i18n-placeholder="fontName" data-i18n-label="fontName" data-i18n-title="fontCustomHint" hidden>
+      <label><span data-i18n="showExt"></span> <input type="checkbox" id="show-extensions-toggle"></label>
     </div>
     <div class="settings-section">
-      <span class="settings-label">Auto-guardar</span>
-      <label><input type="checkbox" id="autosave-toggle"> Activado</label>
-      <label>Intervalo (s): <input type="number" id="autosave-interval" value="30" min="5" max="300"></label>
+      <span class="settings-label" data-i18n="autosave"></span>
+      <label><span data-i18n="enabled"></span> <input type="checkbox" id="autosave-toggle"></label>
+      <label><span data-i18n="interval"></span> <input type="number" id="autosave-interval" min="5" max="300"></label>
     </div>
     <div class="settings-section">
-      <span class="settings-label">Atajos de teclado</span>
-      <div class="shortcut-row"><span>Guardar</span><input class="key-input" data-action="save" readonly></div>
-      <div class="shortcut-row"><span>Buscar</span><input class="key-input" data-action="search" readonly></div>
-      <div class="shortcut-row"><span>Cerrar pestaña</span><input class="key-input" data-action="closeTab" readonly></div>
-      <div class="shortcut-row"><span>Sidebar</span><input class="key-input" data-action="toggleSidebar" readonly></div>
-      <div class="shortcut-row"><span>Nuevo archivo</span><input class="key-input" data-action="newFile" readonly></div>
-      <div class="shortcut-row"><span>Editor/Preview</span><input class="key-input" data-action="toggleEditor" readonly></div>
+      <span class="settings-label" data-i18n="shortcuts"></span>
+      <label class="shortcut-row"><span data-i18n="kbSave"></span><input class="key-input" data-action="save" readonly></label>
+      <label class="shortcut-row"><span data-i18n="kbSearch"></span><input class="key-input" data-action="search" readonly></label>
+      <label class="shortcut-row"><span data-i18n="kbClose"></span><input class="key-input" data-action="closeTab" readonly></label>
+      <label class="shortcut-row"><span data-i18n="kbSidebar"></span><input class="key-input" data-action="toggleSidebar" readonly></label>
+      <label class="shortcut-row"><span data-i18n="kbNew"></span><input class="key-input" data-action="newFile" readonly></label>
+      <label class="shortcut-row"><span data-i18n="kbToggle"></span><input class="key-input" data-action="toggleEditor" readonly></label>
     </div>
-    <button id="close-settings">Cerrar</button>
+    <button id="close-settings" data-i18n="close"></button>
   </div>
 
-  <div id="modal-overlay" hidden>
+  <dialog id="modal" aria-labelledby="modal-message">
     <div id="modal-box">
       <p id="modal-message"></p>
-      <input id="modal-input" type="text" hidden>
+      <input id="modal-input" type="text" aria-labelledby="modal-message" autocomplete="off" spellcheck="false" hidden>
+      <select id="modal-select" aria-labelledby="modal-message" hidden></select>
       <div id="modal-actions">
-        <button id="modal-btn1">Aceptar</button>
-        <button id="modal-btn2" hidden></button>
-        <button id="modal-cancel">Cancelar</button>
+        <button id="modal-ok"></button>
+        <button id="modal-alt" hidden></button>
+        <button id="modal-cancel"></button>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-  <!-- Lenguajes ausentes del build common -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/powershell.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/dos.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <div id="toast" role="status"></div>
+  <div id="announce" class="visually-hidden" role="status"></div>
+
+  <script src="vendor/highlight.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

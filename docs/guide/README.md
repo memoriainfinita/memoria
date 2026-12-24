@@ -14,16 +14,18 @@ Pulsa **Abrir carpeta** y elige la carpeta de tus notas: puede ser un vault de O
 
 - El **árbol** de la izquierda muestra las carpetas y los archivos; los que memoria no sabe abrir salen atenuados
 - Pulsa un archivo para abrirlo en una pestaña. Puedes tener varios abiertos a la vez
-- El botón derecho sobre un archivo, una carpeta o una pestaña abre su menú: crear, duplicar, borrar, mover, y en las pestañas cerrar las demás o las de un lado. También se mueven arrastrando
+- El botón derecho sobre un archivo, una carpeta o una pestaña abre su menú: crear, renombrar, mover, duplicar, eliminar, y en las pestañas cerrar las demás o las de un lado. También se mueven arrastrando
+- Eliminar borra del disco: no pasa por la papelera
+- Al mover o renombrar una nota, memoria dice qué otras notas enlazaban con ella, pero no cambia esos enlaces
 
 ## Leer y escribir
 
 - Las notas Markdown se ven ya dibujadas: títulos, tablas, código resaltado y enlaces. El frontmatter YAML no se muestra
-- **Editar** (arriba a la derecha, o `Ctrl+E`) pasa al texto sin procesar; **Vista previa** vuelve
-- `[[nombre]]` enlaza con otra nota, y la barra de abajo lista los **backlinks**: las notas que enlazan con esta
+- Arriba a la derecha se elige la vista: **Editar** es el texto sin procesar, **Ver** es la nota dibujada y **Dividir** pone las dos juntas y dibuja mientras escribes. `Ctrl+E` alterna entre editar y ver
+- `[[nota]]` enlaza con otra nota, `[[nota#título]]` con uno de sus títulos y `[[nota|texto]]` cambia el texto que se ve. La barra de abajo lista las notas que enlazan con esta
 - **Guardar** o `Ctrl+S` escribe el archivo. En Ajustes se puede activar el guardado automático, con su intervalo
 - Los archivos de texto y de código se muestran tal cual, con el lenguaje resaltado; las imágenes, el audio, el vídeo y los PDF se previsualizan en modo de solo lectura
-- Si el archivo cambia fuera de la app mientras lo tienes abierto, memoria lo avisa
+- Si otro programa cambia el archivo mientras lo tienes abierto, memoria lo recarga. Si tenías cambios sin guardar, te pregunta antes, y el guardado automático espera a que decidas
 
 ## Buscar
 
@@ -33,7 +35,7 @@ El campo de arriba (`Ctrl+F`) busca por nombre y por contenido en toda la carpet
 
 ## Ajustes
 
-El botón **Ajustes** abre el panel: el color de fondo y el de acento, el tamaño y la fuente del texto, si se muestran las extensiones, el guardado automático y los atajos de teclado, que se pueden cambiar.
+El botón **Ajustes** abre el panel: el idioma, el color de fondo y el de acento, el tamaño y la fuente del texto, si se muestran las extensiones, el guardado automático y los atajos de teclado, que se pueden cambiar.
 
 ![El panel de ajustes: apariencia, guardado automático y atajos](img/ajustes.png)
 
@@ -41,7 +43,7 @@ El botón **Ajustes** abre el panel: el color de fondo y el de acento, el tamañ
 |---|---|
 | `Ctrl+S` | Guardar |
 | `Ctrl+F` | Buscar |
-| `Ctrl+W` | Cerrar pestaña |
+| `Alt+W` | Cerrar pestaña |
 | `Ctrl+B` | Mostrar u ocultar el árbol |
-| `Ctrl+N` | Nuevo archivo |
-| `Ctrl+E` | Alternar editor y vista previa |
+| `Alt+N` | Nuevo archivo |
+| `Ctrl+E` | Editar o ver |

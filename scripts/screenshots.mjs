@@ -14,7 +14,7 @@ const page = await (await browser.newContext({ viewport: { width: 1440, height: 
 
 await page.addInitScript(() => {
   const notes = {
-    'Bienvenida.md': '---\ntags: [inicio]\n---\n# Bienvenida\n\nEsta es una carpeta de notas. Cada archivo es un `.md` de verdad, en tu disco.\n\n- Enlaza otras notas con [[Ideas]]\n- Mira los **backlinks** al pie de cada nota\n\n| Atajo | Acción |\n|---|---|\n| Ctrl+S | Guardar |\n| Ctrl+E | Editar o ver |\n\n```js\nconsole.log("hola");\n```\n',
+    'Bienvenida.md': '---\ntags: [inicio]\n---\n# Bienvenida\n\nEsta es una carpeta de notas. Cada archivo es un `.md` de verdad, en tu disco.\n\n- Enlaza otras notas con [[Ideas]]\n- Mira al pie las notas que enlazan con esta\n\n| Atajo | Acción |\n|---|---|\n| Ctrl+S | Guardar |\n| Ctrl+E | Editar o ver |\n\n```js\nconsole.log("hola");\n```\n',
     'Ideas.md': '# Ideas\n\nUna lista de ideas que enlaza de vuelta a [[Bienvenida]].\n\n1. Probar la búsqueda\n2. Cambiar el tema en Ajustes\n',
     'diario/2026-10-28.md': '# Martes\n\nHoy: ensayo a las 18:00. Ver [[Ideas]].\n',
     'notas.txt': 'Texto plano, sin procesar.\n',
@@ -45,14 +45,14 @@ await page.getByText('Bienvenida', { exact: true }).first().click();
 await page.waitForTimeout(1000);
 await page.screenshot({ path: `${out}carpeta.png` });
 
-await page.getByRole('button', { name: 'Editar' }).click();
+await page.getByRole('button', { name: 'Dividir' }).click();
 await page.waitForTimeout(800);
 await page.screenshot({ path: `${out}editor.png` });
 
-await page.getByRole('textbox', { name: /Buscar/ }).fill('ensayo');
+await page.getByRole('searchbox', { name: /Buscar/ }).fill('ensayo');
 await page.waitForTimeout(1000);
 await page.screenshot({ path: `${out}busqueda.png` });
-await page.getByRole('textbox', { name: /Buscar/ }).fill('');
+await page.getByRole('searchbox', { name: /Buscar/ }).fill('');
 
 await page.getByRole('button', { name: 'Ajustes' }).click();
 await page.waitForTimeout(800);

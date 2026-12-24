@@ -1,41 +1,47 @@
-let _menu = null;
+const menu = document.createElement('div');
+menu.id = 'context-menu';
+menu.setAttribute('role', 'menu');
+menu.hidden = true;
+document.body.appendChild(menu);
+
 let _resolve = null;
+let _opener = null;
 
-function _getMenu() {
-  if (_menu) return _menu;
-  _menu = document.createElement('div');
-  _menu.id = 'context-menu';
-  document.body.appendChild(_menu);
-  document.addEventListener('mousedown', (e) => {
-    if (_menu && !_menu.contains(e.target)) _close(null);
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') _close(null);
-  });
-  return _menu;
+function _close(value) {
+  if (menu.hidden) return;
+  menu.hidden = true;
+  if (menu.contains(document.activeElement) || document.activeElement === document.body) _opener?.focus();
+  const resolve = _resolve;
+  _resolve = null;
+  resolve?.(value);
 }
 
-function _close(val) {
-  if (_menu) _menu.hidden = true;
-  if (_resolve) { _resolve(val); _resolve = null; }
-}
+document.addEventListener('mousedown', (e) => { if (!menu.contains(e.target)) _close(null); });
+window.addEventListener('blur', () => _close(null));
+menu.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  const items = [...menu.children];
+  const i = items.indexOf(document.activeElement);
+  const go = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: -1 }[e.key];
+  if (go !== undefined) { e.preventDefault(); items.at(go % items.length).focus(); }
+  else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); _close(null); }
+});
 
 export function showContextMenu(x, y, items) {
-  const menu = _getMenu();
-  menu.innerHTML = '';
-  for (const item of items) {
+  _close(null);
+  _opener = document.activeElement;
+  menu.replaceChildren(...items.map(({ label, value }) => {
     const btn = document.createElement('button');
-    btn.textContent = item.label;
-    btn.onclick = () => _close(item.value);
-    menu.appendChild(btn);
-  }
+    btn.setAttribute('role', 'menuitem');
+    btn.textContent = label;
+    btn.onclick = () => _close(value);
+    return btn;
+  }));
   menu.hidden = false;
-  menu.style.left = x + 'px';
-  menu.style.top  = y + 'px';
-  requestAnimationFrame(() => {
-    const rect = menu.getBoundingClientRect();
-    if (rect.right  > window.innerWidth)  menu.style.left = (x - rect.width)  + 'px';
-    if (rect.bottom > window.innerHeight) menu.style.top  = (y - rect.height) + 'px';
-  });
+  menu.style.left = menu.style.top = '0px';
+  const { width, height } = menu.getBoundingClientRect();
+  menu.style.left = Math.max(4, Math.min(x, innerWidth - width - 4)) + 'px';
+  menu.style.top  = Math.max(4, Math.min(y, innerHeight - height - 4)) + 'px';
+  menu.firstChild.focus();
   return new Promise(r => { _resolve = r; });
 }

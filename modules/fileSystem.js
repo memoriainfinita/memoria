@@ -1,14 +1,17 @@
-export async function selectFolder() {
-  return window.showDirectoryPicker();
+import { basename, join, sameKey, splitExt, extractLinks, isMarkdown } from './paths.js';
+import { decode } from './text.js';
+
+// Error con un mensaje para el usuario: `key` es una clave de i18n.js
+export class UserError extends Error {
+  constructor(key, vars) { super(key); this.key = key; this.vars = vars; }
 }
 
+const TEXT_EXT = /\.(md|txt|text|rst|org|html|htm|js|mjs|cjs|ts|jsx|tsx|css|scss|json|yaml|yml|toml|ini|xml|csv|log|py|sh|bash|bat|ps1|rb|php|java|c|cc|cpp|h|go|rs|swift|kt|sql)$/i;
+
 function isTextFile(name) {
-  if (/\.(md|txt|text|rst|org|html|htm|js|ts|jsx|tsx|css|scss|json|yaml|yml|toml|ini|xml|csv|log|py|sh|bat|ps1|rb|php|java|c|cpp|h|go|rs|swift|kt|sql)$/.test(name)) return true;
-  // Dotfiles sin extensión adicional: .gitignore, .env, .bashrc, .npmrc
-  if (/^\.[^.]+$/.test(name)) return true;
-  // Nombres conocidos sin extensión
-  if (/^(dockerfile|makefile|license|readme|changelog|authors|notice)$/i.test(name)) return true;
-  return false;
+  return TEXT_EXT.test(name)
+    || /^\.[^.]+$/.test(name)   // .gitignore, .env, .bashrc
+    || /^(dockerfile|makefile|license|readme|changelog|authors|notice)$/i.test(name);
 }
 
 const MEDIA_EXT = {
@@ -20,103 +23,181 @@ const MEDIA_EXT = {
   pdf: 'pdf',
 };
 
-export function mediaKind(name) {
-  const ext = name.split('.').pop().toLowerCase();
-  return MEDIA_EXT[ext] || null;
-}
+export const mediaKind = (name) => MEDIA_EXT[name.split('.').pop().toLowerCase()] || null;
 
 export function fileType(name) {
   if (isTextFile(name)) return 'text';
-  if (mediaKind(name)) return 'media';
-  return 'binary';
+  return mediaKind(name) ? 'media' : 'binary';
 }
 
-export async function buildTree(dirHandle) {
-  return _walk(dirHandle, true);
-}
+// --- Árbol ---
 
-async function _walk(handle, isRoot = false) {
-  const node = { name: handle.name, kind: 'dir', handle, children: [], expanded: isRoot };
-  for await (const [name, child] of handle.entries()) {
-    if (child.kind === 'directory') {
-      node.children.push(await _walk(child));
-    } else {
-      node.children.push({ name, kind: 'file', handle: child, type: fileType(name) });
+// Miles de archivos que no son notas. No se muestran ni se buscan, pero sí se mueven con su carpeta
+const SKIP_DIRS = new Set(['.git', 'node_modules']);
+
+export async function buildTree(handle, path = '', parent = null) {
+  const node = { name: handle.name, kind: 'dir', path, handle, parent, children: [], unreadable: false };
+  try {
+    for await (const [name, child] of handle.entries()) {
+      const childPath = join(path, name);
+      if (child.kind === 'directory') {
+        if (!SKIP_DIRS.has(name)) node.children.push(await buildTree(child, childPath, handle));
+      } else {
+        node.children.push({ name, kind: 'file', path: childPath, handle: child, parent: handle, type: fileType(name) });
+      }
     }
+  } catch (e) {
+    if (!path) throw e;   // la raíz sí tiene que poder leerse
+    node.unreadable = true;
   }
-  node.children.sort((a, b) => {
-    if (a.kind !== b.kind) return a.kind === 'dir' ? -1 : 1;
-    return a.name.localeCompare(b.name);
-  });
+  node.children.sort((a, b) =>
+    a.kind !== b.kind ? (a.kind === 'dir' ? -1 : 1) : a.name.localeCompare(b.name));
   return node;
 }
 
-export async function readFile(handle) {
-  return (await handle.getFile()).text();
+export function* walk(node) {
+  yield node;
+  for (const child of node.children || []) yield* walk(child);
 }
 
-export async function readBlob(handle) {
-  return handle.getFile();
-}
-
-export async function writeFile(handle, text) {
-  const w = await handle.createWritable();
-  await w.write(text);
-  await w.close();
-}
-
-export async function createFile(dirHandle, name) {
-  // Solo añadir .md si el nombre no trae ya una extensión (preserva .js, .txt, etc.)
-  const fname = /\.[^.]+$/.test(name) ? name : name + '.md';
-  const handle = await dirHandle.getFileHandle(fname, { create: true });
-  await writeFile(handle, '');
-  return handle;
-}
-
-export async function deleteEntry(dirHandle, name) {
-  await dirHandle.removeEntry(name, { recursive: true });
-}
-
-export async function createDir(dirHandle, name) {
-  return dirHandle.getDirectoryHandle(name, { create: true });
-}
-
-export async function buildIndex(rootNode) {
-  const index = [];
-  await _indexNode(rootNode, index);
-  return index;
-}
-
-async function _indexNode(node, index) {
-  if (node.kind === 'file') {
-    if (node.type !== 'text') return;
-    const content = await readFile(node.handle);
-    index.push({ name: node.name.replace(/\.md$/, ''), handle: node.handle, content });
-  } else {
-    for (const child of node.children) await _indexNode(child, index);
-  }
-}
-
-export function findHandleInTree(rootNode, filename) {
-  if (rootNode.kind === 'file' && rootNode.name === filename) return rootNode.handle;
-  if (rootNode.children) {
-    for (const child of rootNode.children) {
-      const found = findHandleInTree(child, filename);
-      if (found) return found;
-    }
-  }
+export function findNode(root, path) {
+  for (const node of walk(root)) if (node.path === path) return node;
   return null;
 }
 
-export function findDirHandleForFile(rootNode, filename) {
-  if (rootNode.kind === 'dir') {
-    for (const child of rootNode.children) {
-      if (child.kind === 'file' && child.name === filename) return rootNode.handle;
-      if (child.kind === 'dir') {
-        const found = findDirHandleForFile(child, filename);
-        if (found) return found;
-      }
+// --- Índice de búsqueda ---
+
+const MAX_INDEXED = 5 * 1024 * 1024;
+
+// Solo vuelve a leer lo que ha cambiado desde el índice anterior. Un archivo ilegible se salta y se cuenta
+export async function buildIndex(root, previous = []) {
+  const known = new Map(previous.map(e => [e.path, e]));
+  const nodes = [...walk(root)].filter(n => n.kind === 'file' && n.type === 'text');
+  const index = new Array(nodes.length).fill(null);
+  let failed = 0;
+  let next = 0;
+  const worker = async () => {
+    while (next < nodes.length) {
+      const i = next++;
+      const { path, name, handle } = nodes[i];
+      try {
+        const file = await handle.getFile();
+        const old = known.get(path);
+        if (old && old.lastModified === file.lastModified && old.size === file.size) { index[i] = old; continue; }
+        const content = file.size > MAX_INDEXED ? '' : decode(await file.arrayBuffer()).text;
+        index[i] = indexEntry(path, name, content, file);
+      } catch { failed++; }
     }
+  };
+  await Promise.all(Array.from({ length: 12 }, worker));
+  return { index: index.filter(Boolean), failed };
+}
+
+export const indexEntry = (path, name, content, file) => ({
+  path, name, content,
+  links: isMarkdown(name) ? extractLinks(content) : [],
+  lastModified: file.lastModified, size: file.size,
+});
+
+// --- Escritura ---
+
+export async function writeFile(handle, data) {
+  const w = await handle.createWritable();   // escribe en un temporal: el archivo no cambia hasta close()
+  try {
+    await w.write(data);
+    await w.close();
+  } catch (e) {
+    await w.abort().catch(() => {});
+    throw e;
   }
-  return null;
+}
+
+async function namesIn(dir) {
+  const names = new Set();
+  for await (const name of dir.keys()) names.add(sameKey(name));
+  return names;
+}
+
+export async function assertFree(dir, name) {
+  if ((await namesIn(dir)).has(sameKey(name))) throw new UserError('errExists', { name });
+}
+
+async function freeName(dir, name) {
+  const taken = await namesIn(dir);
+  if (!taken.has(sameKey(name))) return name;
+  const [base, ext] = splitExt(name);
+  for (let i = 2; ; i++) {
+    const candidate = `${base}-${i}${ext}`;
+    if (!taken.has(sameKey(candidate))) return candidate;
+  }
+}
+
+export async function createFile(dir, name) {
+  // «notas v1.2» no trae extensión, y «lista.txt» sí
+  const fname = /^\.[a-z][a-z\d]{0,9}$/i.test(splitExt(name)[1]) || name.startsWith('.') ? name : name + '.md';
+  await assertFree(dir, fname);
+  await dir.getFileHandle(fname, { create: true });
+  return fname;
+}
+
+export async function createDir(dir, name) {
+  await assertFree(dir, name);
+  await dir.getDirectoryHandle(name, { create: true });
+}
+
+export const deleteEntry = (dir, name) => dir.removeEntry(name, { recursive: true });
+
+async function copyInto(handle, dir, name) {
+  if (handle.kind === 'file') {
+    const file = await handle.getFile();
+    const target = await dir.getFileHandle(name, { create: true });
+    await writeFile(target, file);
+    if ((await target.getFile()).size !== file.size) throw new UserError('errCopy', { name });
+    return;
+  }
+  const target = await dir.getDirectoryHandle(name, { create: true });
+  for await (const [childName, child] of handle.entries()) await copyInto(child, target, childName);
+}
+
+// Copia a un nombre que no existe; si falla a medias, retira solo lo que ha creado
+async function copyEntry(handle, dir, name) {
+  await assertFree(dir, name);
+  try {
+    await copyInto(handle, dir, name);
+  } catch (e) {
+    await deleteEntry(dir, name).catch(() => {});
+    throw e;
+  }
+}
+
+export async function duplicateFile(node, suffix) {
+  const [base, ext] = splitExt(node.name);
+  const name = await freeName(node.parent, base + suffix + ext);
+  await copyEntry(node.handle, node.parent, name);
+  return name;
+}
+
+// La API no sabe mover carpetas del disco: se copia, se comprueba y entonces se borra el original
+export async function moveEntry(node, dir, name) {
+  const sameDir = await node.parent.isSameEntry(dir);
+  if (sameDir && name === node.name) return;
+  if (sameDir && sameKey(name) === sameKey(node.name)) {
+    // Solo cambian las mayúsculas: en Windows es el mismo archivo, así que pasa por un nombre intermedio
+    const temp = await freeName(dir, name + '.renombrando');
+    await copyEntry(node.handle, dir, temp);
+    await deleteEntry(node.parent, node.name);
+    const kind = node.kind === 'dir' ? 'getDirectoryHandle' : 'getFileHandle';
+    await copyEntry(await dir[kind](temp), dir, name);
+    await deleteEntry(dir, temp);
+    return;
+  }
+  await copyEntry(node.handle, dir, name);
+  await deleteEntry(node.parent, node.name);
+}
+
+export async function resolveFile(root, path) {
+  let dir = root;
+  const parts = path.split('/');
+  for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part);
+  return { dir, handle: await dir.getFileHandle(basename(path)) };
 }

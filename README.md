@@ -8,30 +8,24 @@ Editor de notas y archivos de texto local-first. Sin base de datos, sin servidor
 
 Compatible con vaults de Obsidian y cualquier carpeta con archivos de texto. **[Guía de uso](docs/guide/README.md)**.
 
-![Memoria con una carpeta de notas abierta: árbol de carpetas, pestañas y vista previa con tabla, código y wiki-links](docs/memoria-demo.png)
+![Memoria con una carpeta de notas abierta: el árbol a la izquierda y la nota en vista dividida, con el texto y su dibujo](docs/memoria-demo.png)
 
 ## Características
 
-- Abre cualquier carpeta local — los archivos se leen y escriben directamente en disco
-- Árbol de carpetas expandible con subcarpetas anidadas
-- Editor con vista previa en tiempo real
-- Archivos Markdown: render completo, wiki-links `[[nombre]]`, backlinks, frontmatter YAML ignorado en preview
-- Archivos de texto plano y código: se muestran sin procesar, tal cual
-- Resaltado de sintaxis en archivos de código
-- Previsualización nativa de imágenes, audio, vídeo y PDF en visor de solo lectura
-- Archivos no soportados visibles en el árbol (atenuados), sin abrirse
-- Multi-tab: edita varios archivos a la vez
-- Búsqueda por nombre y contenido completo
-- Crear, duplicar, eliminar y mover archivos y carpetas desde la interfaz
-- Drag & drop para mover archivos entre carpetas y de vuelta a la raíz
-- Menú contextual (botón derecho) en archivos, carpetas y pestañas (cerrar otras / a la izquierda / a la derecha)
-- Detección de cambios externos: avisa si el archivo abierto se modificó fuera de la app
-- Sidebar redimensionable y ocultable
-- Persistencia de sesión: restaura la carpeta y pestañas abiertas al recargar
-- Tema personalizable: color de fondo, acento, tipografía y tamaño de texto
-- Atajos de teclado configurables desde Ajustes
-- Auto-guardar configurable
-- Responsive: funciona en móvil
+- Abre cualquier carpeta de tu disco y lee y escribe los archivos directamente
+- Árbol con subcarpetas. `.git` y `node_modules` no se muestran
+- Tres vistas: editar, dividida (se dibuja mientras escribes) y ver
+- Markdown con enlaces `[[nota]]`, `[[nota#título]]` y `[[nota|alias]]`, imágenes de la carpeta, tablas, código resaltado, enlaces entrantes y frontmatter YAML oculto
+- Texto plano y código con la sintaxis resaltada
+- Imágenes, audio, vídeo y PDF en modo de solo lectura
+- Búsqueda por nombre y contenido
+- Crear, renombrar, mover y borrar archivos y carpetas, y duplicar archivos, con el menú contextual, arrastrando o con el teclado
+- Nunca sobrescribe otro archivo al crear, mover o duplicar
+- Conserva la codificación y los saltos de línea de cada archivo
+- Avisa si otro programa ha cambiado el archivo que estás editando, y no lo pisa
+- Restaura la carpeta y las pestañas al recargar
+- Fondo, acento, fuente, tamaño y atajos configurables. Guardado automático opcional
+- En español e inglés, manejable con teclado y sin conexión tras la primera visita
 
 ## Formatos soportados
 
@@ -71,37 +65,50 @@ npx serve .
 |-------|--------|
 | Ctrl+S | Guardar |
 | Ctrl+F | Buscar |
-| Ctrl+W | Cerrar pestaña |
-| Ctrl+B | Toggle sidebar |
-| Ctrl+N | Nuevo archivo |
-| Ctrl+E | Alternar editor / vista previa |
+| Alt+W | Cerrar pestaña |
+| Ctrl+B | Mostrar u ocultar el árbol |
+| Alt+N | Nuevo archivo |
+| Ctrl+E | Editar o ver |
 
-Todos los atajos son configurables desde el panel de Ajustes.
+Se cambian en Ajustes. `Ctrl+W`, `Ctrl+N` y `Ctrl+T` no se pueden usar: el navegador se los queda.
+
+En el árbol: flechas para moverse, `Intro` para abrir, `F2` para renombrar, `Supr` para borrar y `Mayús+F10` para el menú.
 
 ## Requisitos
 
 - Chrome o Edge — usa [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_Access_API) (no disponible en Firefox)
-- Sin npm, sin build step, sin dependencias locales
+- Sin npm ni compilación: las librerías van en `vendor/`
 
 ## Arquitectura
 
 ```
-index.html          — estructura HTML
-app.js              — orquestador: estado global, eventos, atajos, ajustes
-style.css           — dark theme con CSS variables
+index.html          estructura y política de seguridad (CSP)
+app.js              estado, pestañas, guardado y operaciones con archivos
+style.css           tema, derivado del fondo y el acento elegidos
+sw.js               copia de la app para abrirla sin conexión
 modules/
-  fileSystem.js     — File System Access API
-  tree.js           — árbol recursivo + drag-drop + menús contextuales
-  editor.js         — editor / preview toggle
-  tabs.js           — barra de pestañas
-  search.js         — búsqueda nombre + full-text
-  links.js          — [[wiki-links]] + backlinks + strip frontmatter
-  modal.js          — modal propio (reemplaza alert/confirm/prompt)
-  contextmenu.js    — menú contextual posicionado en cursor
-  persist.js        — IndexedDB para persistencia de sesión
+  fileSystem.js     árbol, índice de búsqueda, copiar, mover y borrar
+  paths.js          rutas y resolución de enlaces entre notas
+  text.js           codificación y saltos de línea
+  links.js          Markdown a HTML saneado, enlaces y enlaces entrantes
+  editor.js         vistas del editor
+  tree.js           árbol con teclado y arrastre
+  tabs.js  search.js  modal.js  contextmenu.js
+  settings.js       ajustes, tema y atajos
+  i18n.js           textos en los dos idiomas
+  persist.js        IndexedDB y preferencias
+vendor/             librerías y fuentes, con sus licencias
+tests/
 ```
 
-ES6 modules sin bundler. `marked` (Markdown) y `highlight.js` (resaltado de sintaxis) cargados como CDN.
+En `vendor/`: marked 18.4.4, DOMPurify 3.5.2, highlight.js 11.13.0 (con PowerShell y DOS), JetBrains Mono e Inter. La app solo contacta con otro servidor si eliges una fuente personalizada (Google Fonts) o si una nota contiene imágenes de internet.
+
+## Pruebas
+
+```bash
+node --test tests/unit.test.mjs
+PLAYWRIGHT=file:///ruta/a/playwright/index.mjs node --test tests/app.test.mjs   # Chrome
+```
 
 ## Licencia
 
